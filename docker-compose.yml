@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  master:
+    build: .
+    container_name: vertexfs-master
+    command: vertexfs_master
+    ports:
+      - "50051:50051"
+    networks:
+      - dfs-network
+
+  worker1:
+    build: .
+    container_name: vertexfs-worker-1
+    command: vertexfs_worker
+    environment:
+      - WORKER_PORT=50052
+      - WORKER_ID=worker_1
+      - MY_IP=worker1:50052
+      - MASTER_ADDR=master:50051
+      - STORAGE_DIR=/data
+    volumes:
+      - worker1_data:/data
+    networks:
+      - dfs-network
+    depends_on:
+      - master
+
+  worker2:
+    build: .
+    container_name: vertexfs-worker-2
+    command: vertexfs_worker
+    environment:
+      - WORKER_PORT=50052
+      - WORKER_ID=worker_2
+      - MY_IP=worker2:50052
+      - MASTER_ADDR=master:50051
+      - STORAGE_DIR=/data
+    volumes:
+      - worker2_data:/data
+    networks:
+      - dfs-network
+    depends_on:
+      - master
+
+  worker3:
+    build: .
+    container_name: vertexfs-worker-3
+    command: vertexfs_worker
+    environment:
+      - WORKER_PORT=50052
+      - WORKER_ID=worker_3
+      - MY_IP=worker3:50052
+      - MASTER_ADDR=master:50051
+      - STORAGE_DIR=/data
+    volumes:
+      - worker3_data:/data
+    networks:
+      - dfs-network
+    depends_on:
+      - master
+
+networks:
+  dfs-network:
+    driver: bridge
+
+volumes:
+  worker1_data:
+  worker2_data:
+  worker3_data:

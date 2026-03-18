@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: dfs-worker
+spec:
+  serviceName: "dfs-worker"
+  replicas: 3
+  selector:
+    matchLabels:
+      app: dfs-worker
+  template:
+    metadata:
+      labels:
+        app: dfs-worker
+    spec:
+      containers:
+      - name: worker
+        image: vertexfs:latest
+        imagePullPolicy: Never
+        command: ["vertexfs_worker"]
+        env:
+        - name: WORKER_PORT
+          value: "50052"
+        - name: WORKER_ID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: MY_IP
+          value: "$(WORKER_ID).dfs-worker.default.svc.cluster.local:50052"
+        - name: MASTER_ADDR
+          value: "dfs-master:50051"
+        - name: STORAGE_DIR
+          value: "/data"
+        ports:
+        - containerPort: 50052
+        volumeMounts:
+        - name: data
+          mountPath: /data
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      resources:
+        requests:
+          storage: 1Gi

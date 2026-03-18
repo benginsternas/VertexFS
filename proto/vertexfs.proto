@@ -1,0 +1,128 @@
+// Copyright (c) 2026 Bengin Sternas.
+//
+// This project is licensed under the MIT License.
+// See the LICENSE file in the root directory for details.
+//
+// VertexFS
+
+syntax = "proto3";
+
+package vertexfs;
+
+// ----------------------------------------------------------------------------
+// Master Service
+// ----------------------------------------------------------------------------
+
+service MasterService {
+  // Client requests block locations for an existing file
+  rpc GetMetadata (GetMetadataRequest) returns (GetMetadataResponse);
+  
+  // Client creates a new file and receives block allocations
+  rpc CreateFile (CreateFileRequest) returns (CreateFileResponse);
+  
+  // Worker periodic heartbeat
+  rpc Heartbeat (HeartbeatRequest) returns (HeartbeatResponse);
+  
+  // Worker reports stored blocks (startup or periodically)
+  rpc ReportBlocks (ReportBlocksRequest) returns (ReportBlocksResponse);
+}
+
+// ----------------------------------------------------------------------------
+// Worker Service
+// ----------------------------------------------------------------------------
+
+service WorkerService {
+  // Store a chunk of data (from Client or another Worker)
+  rpc StoreBlock (StoreBlockRequest) returns (StoreBlockResponse);
+  
+  // Retrieve a chunk of data (from Client)
+  rpc ReadBlock (ReadBlockRequest) returns (ReadBlockResponse);
+  
+  // Command from Master to replicate a block to another worker
+  rpc ReplicateBlock (ReplicateBlockRequest) returns (ReplicateBlockResponse);
+}
+
+// ----------------------------------------------------------------------------
+// Master Service - Messages
+// ----------------------------------------------------------------------------
+
+message GetMetadataRequest {
+  string filename = 1;
+}
+
+message BlockLocation {
+  string block_id = 1;
+  int64 size = 2;
+  repeated string worker_ips = 3; // IP endpoints of workers holding this block
+}
+
+message GetMetadataResponse {
+  bool success = 1;
+  string error_message = 2;
+  int64 total_size = 3;
+  repeated BlockLocation blocks = 4;
+}
+
+message CreateFileRequest {
+  string filename = 1;
+  int64 total_size = 2;
+}
+
+message CreateFileResponse {
+  bool success = 1;
+  string error_message = 2;
+  repeated BlockLocation allocated_blocks = 3;
+}
+
+message HeartbeatRequest {
+  string worker_id = 1;
+  string worker_ip = 2;
+  int64 free_space_bytes = 3;
+}
+
+message HeartbeatResponse {
+  bool success = 1;
+}
+
+message ReportBlocksRequest {
+  string worker_id = 1;
+  repeated string block_ids = 2;
+}
+
+message ReportBlocksResponse {
+  bool success = 1;
+}
+
+// ----------------------------------------------------------------------------
+// Worker Service - Messages
+// ----------------------------------------------------------------------------
+
+message StoreBlockRequest {
+  string block_id = 1;
+  bytes data = 2;
+}
+
+message StoreBlockResponse {
+  bool success = 1;
+  string error_message = 2;
+}
+
+message ReadBlockRequest {
+  string block_id = 1;
+}
+
+message ReadBlockResponse {
+  bool success = 1;
+  string error_message = 2;
+  bytes data = 3;
+}
+
+message ReplicateBlockRequest {
+  string block_id = 1;
+  string target_worker_ip = 2;
+}
+
+message ReplicateBlockResponse {
+  bool success = 1;
+  string error_message = 2;
+}
